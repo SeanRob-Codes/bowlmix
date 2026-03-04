@@ -1,0 +1,1849 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>MixBowl — Meal & Dessert Generator</title>
+  <style>
+    :root{
+      --orange:#ff6a00;
+      --orange2:#ff8a1f;
+      --cream:#fff1e6;
+      --paper:#fff8f2;
+      --ink:#1a1a1a;
+      --muted:#5a5a5a;
+      --border:rgba(0,0,0,.14);
+      --shadow: 0 18px 50px rgba(0,0,0,.12);
+      --radius:18px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color:var(--ink);
+
+      /* orange/white lively + a subtle “paper” texture vibe */
+      background:
+        radial-gradient(1000px 650px at 12% 0%, rgba(255,106,0,.20), transparent 60%),
+        radial-gradient(900px 600px at 92% 10%, rgba(255,138,31,.18), transparent 60%),
+        linear-gradient(180deg, rgba(255,248,242,1), rgba(255,246,239,1));
+    }
+
+    /* App frame */
+    .app{
+      max-width:1100px;
+      margin:0 auto;
+      padding:16px 16px 90px;
+    }
+
+    /* Top bar (simple like sketch: title + small actions) */
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-bottom:12px;
+    }
+    .brand{
+      display:flex; align-items:center; gap:12px;
+    }
+    .brand h1{
+      margin:0;
+      font-size:22px;
+      letter-spacing:.2px;
+    }
+    .brand .sub{
+      margin:3px 0 0;
+      color:var(--muted);
+      font-size:12px;
+      font-weight:650;
+    }
+
+    /* “Hand drawn” icon badge */
+    .logoBadge{
+      width:54px;height:54px;border-radius:18px;
+      background: linear-gradient(135deg, var(--orange), var(--orange2));
+      box-shadow: var(--shadow);
+      display:grid;place-items:center;
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,.35);
+    }
+    .logoBadge svg{width:44px;height:44px}
+    @keyframes wobbleInk{
+      0%{transform: rotate(-.6deg) translateY(0px)}
+      50%{transform: rotate(.6deg) translateY(-1px)}
+      100%{transform: rotate(-.6deg) translateY(0px)}
+    }
+    .logoBadge svg{animation: wobbleInk 3.3s ease-in-out infinite}
+
+    /* Buttons */
+    .btn{
+      cursor:pointer;
+      border-radius:14px;
+      padding:10px 12px;
+      border:1px solid rgba(255,106,0,.65);
+      background: linear-gradient(135deg, var(--orange), var(--orange2));
+      color:#fff;
+      font-weight:900;
+      letter-spacing:.2px;
+      box-shadow: 0 12px 24px rgba(255,106,0,.18);
+      transition:.14s transform ease, .14s filter ease;
+      user-select:none;
+    }
+    .btn:hover{transform: translateY(-1px); filter: brightness(1.02)}
+    .btn:active{transform: translateY(0px); filter: brightness(.98)}
+
+    .btn.secondary{
+      background:#fff;
+      color:var(--ink);
+      border:1px solid var(--border);
+      box-shadow:none;
+      font-weight:850;
+    }
+    .btn.ghost{
+      background: rgba(255,106,0,.08);
+      color:var(--ink);
+      border:1px solid rgba(255,106,0,.35);
+      box-shadow:none;
+    }
+
+    /* Cards */
+    .card{
+      background: rgba(255,255,255,.96);
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .cardH{
+      padding:14px 14px 12px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      border-bottom:1px solid rgba(0,0,0,.10);
+      background: linear-gradient(90deg, rgba(255,106,0,.14), rgba(255,138,31,.08));
+    }
+    .cardH h2{margin:0;font-size:15px}
+    .cardB{padding:14px}
+
+    /* Inputs (match your simple sketches) */
+    label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px;font-weight:750}
+    input[type="text"], select, textarea{
+      width:100%;
+      border:1px solid rgba(0,0,0,.14);
+      background: rgba(255,106,0,.05);
+      border-radius:14px;
+      padding:10px 12px;
+      outline:none;
+      color:var(--ink);
+      font-weight:650;
+    }
+    textarea{min-height:90px; resize:vertical}
+    input:focus, select:focus, textarea:focus{
+      border-color: rgba(255,106,0,.75);
+      box-shadow: 0 0 0 4px rgba(255,106,0,.15);
+    }
+
+    .row{display:flex; gap:10px; flex-wrap:wrap}
+    .row > *{flex:1}
+    .note{
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px dashed rgba(0,0,0,.18);
+      background: rgba(255,106,0,.04);
+      color:var(--muted);
+      font-size:12px;
+      margin-top:10px;
+      font-weight:650;
+    }
+
+    /* Preset chips like your “preset 1 / preset” */
+    .chips{display:flex; gap:8px; flex-wrap:wrap}
+    .chip{
+      display:flex; align-items:center; gap:8px;
+      border:1px solid rgba(0,0,0,.14);
+      background: rgba(255,106,0,.06);
+      border-radius:999px;
+      padding:7px 10px;
+      font-size:12px;
+      font-weight:800;
+      color:rgba(0,0,0,.75);
+      user-select:none;
+    }
+    .chip button{
+      border:none;background:transparent;cursor:pointer;
+      font-weight:900;color:rgba(0,0,0,.55);
+      line-height:1;
+    }
+    .pill{
+      cursor:pointer;
+      border:1px solid rgba(0,0,0,.14);
+      background: rgba(255,106,0,.06);
+      border-radius:999px;
+      padding:8px 10px;
+      font-size:12px;
+      color:var(--muted);
+      font-weight:800;
+      user-select:none;
+      transition:.12s;
+    }
+    .pill:hover{transform: translateY(-1px)}
+    .pill.on{
+      color:#111;
+      border-color: rgba(255,106,0,.85);
+      background: rgba(255,106,0,.15);
+    }
+
+    /* Meals list (sketch-like: Meal 1 + bookmark icon) */
+    .list{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+    .mealRow{
+      border:1px solid rgba(0,0,0,.12);
+      border-radius:16px;
+      background: rgba(255,255,255,.97);
+      box-shadow: 0 10px 22px rgba(0,0,0,.06);
+      padding:12px;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .mealRow h3{margin:0 0 4px;font-size:16px}
+    .mealRow .desc{margin:0;color:var(--muted);font-size:12px;font-weight:650}
+    .meta{
+      margin-top:10px;
+      display:flex; gap:8px; flex-wrap:wrap;
+    }
+    .tag{
+      font-size:11px;
+      border:1px solid rgba(0,0,0,.14);
+      background: rgba(255,106,0,.06);
+      border-radius:999px;
+      padding:4px 8px;
+      color:rgba(0,0,0,.65);
+      font-weight:800;
+      white-space:nowrap;
+    }
+    .kv{
+      display:grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap:8px;
+      margin-top:10px;
+    }
+    @media (max-width:560px){ .kv{grid-template-columns:1fr 1fr} }
+    .kvi{
+      border:1px solid rgba(0,0,0,.12);
+      background: rgba(255,106,0,.05);
+      border-radius:14px;
+      padding:9px 10px;
+    }
+    .kvi .k{font-size:11px;color:rgba(0,0,0,.55);font-weight:800}
+    .kvi .v{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; font-weight:900; font-size:12px; margin-top:3px}
+
+    .iconBtn{
+      border:none;
+      background:transparent;
+      cursor:pointer;
+      padding:6px;
+      border-radius:12px;
+      transition:.12s;
+    }
+    .iconBtn:hover{background: rgba(255,106,0,.08)}
+    .iconBtn svg{width:26px;height:26px}
+
+    /* Bottom nav (Preferences / Meals / Save) like your drawing */
+    .bottomNav{
+      position:fixed;
+      left:0; right:0; bottom:0;
+      background: rgba(255,255,255,.92);
+      backdrop-filter: blur(8px);
+      border-top:1px solid rgba(0,0,0,.12);
+      padding:10px 10px 12px;
+      z-index:1000;
+    }
+    .navInner{
+      max-width:1100px;
+      margin:0 auto;
+      display:grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap:10px;
+    }
+    .navBtn{
+      border:1px solid rgba(0,0,0,.14);
+      border-radius:16px;
+      background: rgba(255,106,0,.05);
+      padding:10px 10px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:10px;
+      cursor:pointer;
+      user-select:none;
+      font-weight:900;
+      color:rgba(0,0,0,.75);
+    }
+    .navBtn.on{
+      border-color: rgba(255,106,0,.85);
+      background: rgba(255,106,0,.14);
+      color:#111;
+    }
+    .navBtn svg{width:26px;height:26px}
+
+    /* Overlay “mixing bowl” animation — longer + more like your bowl sketch */
+    .overlay{
+      position:fixed; inset:0;
+      background: rgba(255,246,239,.86);
+      backdrop-filter: blur(6px);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+      z-index:2000;
+    }
+    .overlay.on{display:flex}
+    .stage{
+      width:min(780px, 96vw);
+      border-radius:22px;
+      border:1px solid rgba(0,0,0,.12);
+      background:#fff;
+      box-shadow: 0 30px 90px rgba(0,0,0,.20);
+      overflow:hidden;
+    }
+    .stageTop{
+      padding:14px 16px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      background: linear-gradient(90deg, rgba(255,106,0,.18), rgba(255,138,31,.10));
+      border-bottom:1px solid rgba(0,0,0,.10);
+    }
+    .stageTop strong{font-size:14px}
+    .stageBody{
+      padding:16px;
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:14px;
+      align-items:center;
+    }
+    @media (max-width:760px){ .stageBody{grid-template-columns:1fr} }
+
+    .animBox{
+      border:1px solid rgba(0,0,0,.12);
+      background: rgba(255,106,0,.06);
+      border-radius:18px;
+      min-height:260px;
+      display:grid;
+      place-items:center;
+      position:relative;
+      overflow:hidden;
+    }
+    .animText{
+      border:1px solid rgba(0,0,0,.12);
+      background: rgba(255,106,0,.04);
+      border-radius:18px;
+      padding:12px;
+    }
+    .animText h4{margin:0 0 6px}
+    .muted{color:var(--muted); font-weight:650}
+
+    .drop{
+      position:absolute;
+      width:12px;height:12px;border-radius:999px;
+      top:-20px;
+      opacity:0;
+      background: rgba(255,106,0,.95);
+      border:1px solid rgba(26,26,26,.25);
+    }
+    .drop.on{opacity:1; animation: drop 900ms ease-in forwards;}
+    @keyframes drop{
+      0%{transform: translate(-50%,0) scale(.9)}
+      80%{transform: translate(-50%,190px) scale(1)}
+      100%{transform: translate(-50%,210px) scale(.6); opacity:0}
+    }
+
+    .poof{
+      position:absolute;
+      left:50%;
+      top:48%;
+      transform: translate(-50%,-50%) scale(.6);
+      opacity:0;
+      width:210px;height:140px;
+    }
+    .poof.on{animation: poof 900ms ease-out forwards;}
+    @keyframes poof{
+      0%{opacity:0; transform: translate(-50%,-50%) scale(.35)}
+      20%{opacity:1}
+      100%{opacity:0; transform: translate(-50%,-62%) scale(1.25); filter: blur(1px)}
+    }
+
+    .plate{
+      position:absolute;
+      left:50%;
+      bottom:-260px;
+      transform: translateX(-50%);
+      opacity:0;
+      width:270px;
+    }
+    .plate.on{animation: plateUp 1050ms cubic-bezier(.2,.95,.2,1) forwards;}
+    @keyframes plateUp{
+      0%{bottom:-260px; opacity:0}
+      45%{opacity:1}
+      100%{bottom:16px; opacity:1}
+    }
+
+    .plateLabel{
+      position:absolute;
+      left:50%;
+      bottom:42px;
+      transform: translateX(-50%);
+      background:#fff;
+      border:1px solid rgba(0,0,0,.12);
+      border-radius:999px;
+      padding:7px 10px;
+      font-weight:950;
+      box-shadow: 0 10px 26px rgba(0,0,0,.14);
+      opacity:0;
+      max-width: 88%;
+      text-align:center;
+    }
+    .plateLabel.on{animation: labelIn 900ms ease-out forwards; animation-delay: 250ms;}
+    @keyframes labelIn{
+      from{opacity:0; transform: translateX(-50%) translateY(8px)}
+      to{opacity:1; transform: translateX(-50%) translateY(0)}
+    }
+
+    /* Custom meal modal */
+    .modalBg{
+      position:fixed; inset:0;
+      background: rgba(0,0,0,.35);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+      z-index:2100;
+    }
+    .modalBg.on{display:flex}
+    .modal{
+      width:min(740px, 96vw);
+      background:#fff;
+      border:1px solid rgba(0,0,0,.14);
+      border-radius:22px;
+      box-shadow: 0 30px 90px rgba(0,0,0,.25);
+      overflow:hidden;
+    }
+    .modalH{
+      padding:14px 16px;
+      background: linear-gradient(90deg, rgba(255,106,0,.18), rgba(255,138,31,.10));
+      border-bottom:1px solid rgba(0,0,0,.10);
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .modalB{padding:14px}
+    .hr{height:1px;background:rgba(0,0,0,.10);margin:12px 0}
+    .small{font-size:12px;color:var(--muted);font-weight:650}
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logoBadge" title="Mixing Bowl">
+          <!-- Hand-drawn colored bowl icon (closer to your sketch vibe) -->
+          <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <!-- steam dots -->
+            <circle cx="22" cy="14" r="2.4" fill="rgba(255,255,255,.95)"/>
+            <circle cx="32" cy="12" r="2.4" fill="rgba(255,255,255,.95)"/>
+            <circle cx="42" cy="14" r="2.4" fill="rgba(255,255,255,.95)"/>
+
+            <!-- spoon -->
+            <g style="transform-origin: 46px 18px; animation: wobbleInk 2.2s ease-in-out infinite;">
+              <rect x="42" y="16" width="6" height="28" rx="3" fill="rgba(255,255,255,.95)" stroke="rgba(26,26,26,.85)" stroke-width="1.2"/>
+              <rect x="41" y="13" width="8" height="10" rx="4" fill="rgba(255,255,255,.95)" stroke="rgba(26,26,26,.85)" stroke-width="1.2"/>
+            </g>
+
+            <!-- rim -->
+            <ellipse cx="30" cy="30" rx="22" ry="8" fill="rgba(255,255,255,.96)" stroke="rgba(26,26,26,.85)" stroke-width="1.6"/>
+            <ellipse cx="30" cy="30" rx="18" ry="6" fill="rgba(255,106,0,.30)" stroke="rgba(26,26,26,.35)" stroke-width="1"/>
+
+            <!-- bowl -->
+            <path d="M10 30c0 17 9 24 20 24s20-7 20-24"
+                  fill="rgba(255,241,230,.98)"
+                  stroke="rgba(26,26,26,.85)" stroke-width="1.6"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M14 32c2 13 9 18 16 18s14-5 16-18"
+                  fill="rgba(255,106,0,.18)"
+                  stroke="rgba(26,26,26,.20)" stroke-width="1"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+
+            <!-- bits -->
+            <circle cx="22" cy="32" r="2.2" fill="rgba(255,138,31,.85)" stroke="rgba(26,26,26,.35)" stroke-width=".8"/>
+            <circle cx="29" cy="34" r="2.0" fill="rgba(255,255,255,.90)" stroke="rgba(26,26,26,.30)" stroke-width=".8"/>
+            <circle cx="35" cy="32" r="2.4" fill="rgba(255,106,0,.78)" stroke="rgba(26,26,26,.35)" stroke-width=".8"/>
+          </svg>
+        </div>
+        <div>
+          <h1 id="pageTitle">Preferences</h1>
+          <div class="sub" id="pageSub">Diet + goals + time of day + allergies + ingredients</div>
+        </div>
+      </div>
+
+      <div class="row" style="flex:0 0 auto">
+        <button class="btn ghost" id="topAction1" onclick="topAction1()">Surprise pantry</button>
+        <button class="btn secondary" id="topAction2" onclick="topAction2()">Copy</button>
+      </div>
+    </div>
+
+    <!-- PAGE: Preferences -->
+    <section class="card" id="pagePrefs">
+      <div class="cardH">
+        <h2>Goal / Time / Allergies / Ingredients</h2>
+        <div class="row" style="flex:0 0 auto">
+          <button class="btn secondary" onclick="resetPrefs()">Reset</button>
+        </div>
+      </div>
+
+      <div class="cardB">
+        <div class="row">
+          <div>
+            <label for="goalMode">Goal</label>
+            <select id="goalMode">
+              <option value="balanced">Balanced</option>
+              <option value="bulk">Bulking (higher calories)</option>
+              <option value="cut">Cutting (leaner)</option>
+              <option value="muscle">Muscle-building (high protein)</option>
+              <option value="kids">Kids (simple/familiar)</option>
+              <option value="seniors">Seniors (soft/easy chew)</option>
+              <option value="sick">Sick day (gentle/hydrating)</option>
+              <option value="comfort">Comfort (warm/soothing)</option>
+              <option value="mood">Mood/Stress reset (steady energy)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="timeOfDay">Time of day</label>
+            <select id="timeOfDay">
+              <option value="auto">Auto (device time)</option>
+              <option value="breakfast">Breakfast</option>
+              <option value="lunch">Lunch</option>
+              <option value="dinner">Dinner</option>
+              <option value="snack">Snack</option>
+              <option value="dessert">Dessert</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="dietMode">Dietary preferences</label>
+            <div class="row" style="gap:8px">
+              <div class="pill" id="fVegan" onclick="toggleFilter('vegan')">Vegan</div>
+              <div class="pill" id="fKeto" onclick="toggleFilter('keto')">Keto</div>
+              <div class="pill" id="fBudget" onclick="toggleFilter('budget')">Budget</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <div>
+            <label for="allergies">Allergies / avoid (comma-separated)</label>
+            <input id="allergies" type="text" placeholder="e.g., peanuts, dairy, gluten"/>
+          </div>
+          <div>
+            <label for="personalGoals">Personal food goals (optional)</label>
+            <input id="personalGoals" type="text" placeholder="e.g., more fiber, less sugar, low sodium, high iron"/>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <div>
+            <label for="ingredientLine">Ingredients (comma-separated)</label>
+            <input id="ingredientLine" type="text" placeholder="e.g., chicken, rice, eggs, spinach, yogurt"/>
+          </div>
+          <div style="flex:0 0 170px">
+            <label>&nbsp;</label>
+            <button class="btn" onclick="addIngredients()">Add</button>
+          </div>
+        </div>
+
+        <div class="note">
+          Tap presets to add ingredients fast. You can also make your own custom meal on the Meals page.
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <div>
+            <label>Add presets here</label>
+            <div class="chips" id="presetBar"></div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <div>
+            <label>Your ingredients</label>
+            <div class="chips" id="chips"></div>
+            <div class="small" id="emptyHint">No ingredients yet.</div>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="row">
+          <div class="row" style="flex:0 0 auto; gap:10px">
+            <button class="btn ghost" onclick="surpriseMe()">Surprise pantry</button>
+            <button class="btn" onclick="generateAndGo()">Generate</button>
+          </div>
+          <div class="small" id="contextLine" style="text-align:right;align-self:center"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE: Meals -->
+    <section class="card" id="pageMeals" style="display:none">
+      <div class="cardH">
+        <h2>Meals</h2>
+        <div class="row" style="flex:0 0 auto">
+          <button class="btn ghost" onclick="openCustomMeal()">+ Add custom meal</button>
+        </div>
+      </div>
+
+      <div class="cardB">
+        <div class="row">
+          <div>
+            <label for="searchBox">Search</label>
+            <input id="searchBox" type="text" placeholder="search meals/desserts, e.g., chicken, bowl, pasta, protein..." oninput="renderMeals()"/>
+          </div>
+          <div>
+            <label for="catalogType">Show</label>
+            <select id="catalogType" onchange="renderMeals()">
+              <option value="meals">Meals (10,000)</option>
+              <option value="desserts">Desserts (10,000)</option>
+              <option value="saved">Saved only</option>
+            </select>
+          </div>
+          <div>
+            <label for="pageSize">Page size</label>
+            <select id="pageSize" onchange="renderMeals()">
+              <option value="10">10</option>
+              <option value="20" selected>20</option>
+              <option value="50">50</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="note">
+          You requested “10,000 meals + 10,000 desserts” — this app generates them procedurally (fast + one file) using templates + ingredient pools.
+        </div>
+
+        <div class="row" style="margin-top:12px; align-items:center">
+          <div class="small" id="catalogInfo"></div>
+          <div style="flex:0 0 auto" class="row">
+            <button class="btn secondary" onclick="prevPage()">Prev</button>
+            <button class="btn secondary" onclick="nextPage()">Next</button>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="list" id="mealList"></div>
+      </div>
+    </section>
+
+    <!-- PAGE: Saved -->
+    <section class="card" id="pageSaved" style="display:none">
+      <div class="cardH">
+        <h2>Saved recipes</h2>
+        <div class="row" style="flex:0 0 auto">
+          <button class="btn secondary" onclick="exportSaved()">Export</button>
+        </div>
+      </div>
+
+      <div class="cardB">
+        <div class="note">
+          This page is ready for your “saved recipes” workflow when you’re ready. For now: you can bookmark meals from the Meals page and they’ll appear here.
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="list" id="savedList"></div>
+
+        <div class="note" style="margin-top:12px">
+          Future upgrade idea: add “folders” (Bulk Week, Cutting Week, Sick Day, Kids, etc.) and a weekly meal plan builder.
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom nav like your sketch -->
+  <div class="bottomNav">
+    <div class="navInner">
+      <div class="navBtn" id="navPrefs" onclick="go('#prefs')">
+        <!-- gear-ish sun icon (hand drawn style) -->
+        <svg viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="10" fill="rgba(255,106,0,.18)" stroke="rgba(26,26,26,.85)" stroke-width="3"/>
+          <g stroke="rgba(26,26,26,.85)" stroke-width="3" stroke-linecap="round">
+            <path d="M32 8v8"/><path d="M32 48v8"/>
+            <path d="M8 32h8"/><path d="M48 32h8"/>
+            <path d="M14 14l6 6"/><path d="M44 44l6 6"/>
+            <path d="M50 14l-6 6"/><path d="M20 44l-6 6"/>
+          </g>
+        </svg>
+        Preferences
+      </div>
+
+      <div class="navBtn" id="navMeals" onclick="go('#meals')">
+        <!-- bowl icon -->
+        <svg viewBox="0 0 64 64" fill="none">
+          <ellipse cx="30" cy="28" rx="22" ry="8" fill="rgba(255,255,255,.96)" stroke="rgba(26,26,26,.85)" stroke-width="3"/>
+          <path d="M8 28c0 18 10 26 22 26s22-8 22-26" fill="rgba(255,241,230,.98)" stroke="rgba(26,26,26,.85)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M14 31c3 12 9 17 16 17s13-5 16-17" fill="rgba(255,106,0,.16)"/>
+          <rect x="44" y="12" width="6" height="26" rx="3" fill="rgba(255,255,255,.95)" stroke="rgba(26,26,26,.85)" stroke-width="2"/>
+        </svg>
+        Meals
+      </div>
+
+      <div class="navBtn" id="navSaved" onclick="go('#saved')">
+        <!-- bookmark -->
+        <svg viewBox="0 0 64 64" fill="none">
+          <path d="M18 10h28v44l-14-9-14 9V10z"
+                fill="rgba(255,106,0,.18)"
+                stroke="rgba(26,26,26,.85)" stroke-width="3" stroke-linejoin="round"/>
+        </svg>
+        Save
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay animation -->
+  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="stage">
+      <div class="stageTop">
+        <strong>Mixing your ingredients…</strong>
+        <button class="btn secondary" onclick="closeOverlay(true)">Skip</button>
+      </div>
+      <div class="stageBody">
+        <div class="animBox">
+          <div class="drop" id="drop1" style="left:40%"></div>
+          <div class="drop" id="drop2" style="left:52%"></div>
+          <div class="drop" id="drop3" style="left:64%"></div>
+
+          <!-- big bowl closer to your drawing: rim + body + spoon + “bits” -->
+          <svg viewBox="0 0 320 260" width="100%" height="100%" style="max-width:340px">
+            <defs>
+              <linearGradient id="spoonGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="rgba(255,106,0,1)"/>
+                <stop offset="1" stop-color="rgba(255,138,31,1)"/>
+              </linearGradient>
+            </defs>
+
+            <!-- steam dots -->
+            <g opacity=".95">
+              <circle cx="110" cy="40" r="6" fill="rgba(255,255,255,.95)"/>
+              <circle cx="150" cy="32" r="6" fill="rgba(255,255,255,.95)"/>
+              <circle cx="192" cy="40" r="6" fill="rgba(255,255,255,.95)"/>
+            </g>
+
+            <!-- spoon wobble -->
+            <g id="bigSpoon" style="transform-origin: 238px 70px; animation: wobbleInk 1.8s ease-in-out infinite;">
+              <rect x="242" y="68" width="22" height="120" rx="11" fill="url(#spoonGrad)" stroke="rgba(26,26,26,.70)" stroke-width="4"/>
+              <rect x="234" y="52" width="38" height="42" rx="18" fill="rgba(255,255,255,.92)" stroke="rgba(26,26,26,.70)" stroke-width="4"/>
+            </g>
+
+            <!-- rim -->
+            <ellipse cx="140" cy="108" rx="112" ry="38" fill="rgba(255,255,255,.96)" stroke="rgba(26,26,26,.75)" stroke-width="5"/>
+            <ellipse cx="140" cy="108" rx="92" ry="30" fill="rgba(255,106,0,.14)" stroke="rgba(26,26,26,.25)" stroke-width="3"/>
+
+            <!-- body -->
+            <path d="M28 108c0 90 46 128 112 128s112-38 112-128"
+                  fill="rgba(255,241,230,.98)"
+                  stroke="rgba(26,26,26,.75)" stroke-width="5"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M55 118c12 64 50 92 85 92s73-28 85-92"
+                  fill="rgba(255,106,0,.12)"/>
+
+            <!-- bits -->
+            <circle cx="95" cy="114" r="8" fill="rgba(255,138,31,.50)" stroke="rgba(26,26,26,.25)" stroke-width="2"/>
+            <circle cx="140" cy="126" r="7" fill="rgba(255,255,255,.70)" stroke="rgba(26,26,26,.20)" stroke-width="2"/>
+            <circle cx="176" cy="116" r="9" fill="rgba(255,106,0,.40)" stroke="rgba(26,26,26,.25)" stroke-width="2"/>
+          </svg>
+
+          <svg class="poof" id="poof" viewBox="0 0 200 140">
+            <path d="M60 95c-18 0-32-12-32-28 0-14 10-26 25-28 3-17 18-30 37-30 16 0 30 9 36 22 3-1 6-1 10-1 20 0 36 14 36 32 0 18-16 33-36 33H60z"
+                  fill="rgba(255,106,0,.22)" stroke="rgba(26,26,26,.22)" stroke-width="4"/>
+          </svg>
+
+          <svg class="plate" id="plate" viewBox="0 0 300 200">
+            <ellipse cx="150" cy="130" rx="118" ry="42" fill="rgba(255,255,255,.96)" stroke="rgba(26,26,26,.25)" stroke-width="5"/>
+            <ellipse cx="150" cy="130" rx="78" ry="26" fill="rgba(255,106,0,.12)"/>
+            <circle cx="112" cy="120" r="6" fill="rgba(255,106,0,.45)"/>
+            <circle cx="150" cy="124" r="7" fill="rgba(255,138,31,.42)"/>
+            <circle cx="190" cy="120" r="6" fill="rgba(255,106,0,.38)"/>
+          </svg>
+
+          <div class="plateLabel" id="plateLabel">Meal Ready</div>
+        </div>
+
+        <div class="animText">
+          <h4 id="animTitle" style="margin:0 0 6px">Building your catalog…</h4>
+          <div class="muted" id="animSub">10,000 meals + 10,000 desserts (procedural). Applying your preferences.</div>
+          <div class="hr"></div>
+          <div class="small">
+            Animation is intentionally longer now, like you asked. (You can always “Skip”.)
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom meal modal -->
+  <div class="modalBg" id="modalBg" aria-hidden="true">
+    <div class="modal">
+      <div class="modalH">
+        <strong>Create a custom meal / recipe</strong>
+        <button class="btn secondary" onclick="closeCustomMeal()">Close</button>
+      </div>
+      <div class="modalB">
+        <div class="row">
+          <div>
+            <label for="customName">Name</label>
+            <input id="customName" type="text" placeholder="e.g., Sean’s Chicken Power Bowl"/>
+          </div>
+          <div>
+            <label for="customType">Type</label>
+            <select id="customType">
+              <option value="meal">Meal</option>
+              <option value="dessert">Dessert</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <div>
+            <label for="customIngs">Ingredients (comma-separated)</label>
+            <input id="customIngs" type="text" placeholder="e.g., chicken, rice, spinach, garlic"/>
+          </div>
+          <div>
+            <label for="customMinutes">Minutes</label>
+            <select id="customMinutes">
+              <option>5</option><option>10</option><option selected>20</option><option>30</option><option>45</option><option>60</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <div>
+            <label for="customSteps">Cooking steps (chef-style)</label>
+            <textarea id="customSteps" placeholder="Write steps like a chef walking you through it…"></textarea>
+            <div class="small">Tip: use short lines. Each new line becomes a step.</div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <div>
+            <label for="customMacros">Nutrition estimate (optional)</label>
+            <input id="customMacros" type="text" placeholder="e.g., 650 cal | P 45g | C 70g | F 18g | Fiber 8g"/>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="row">
+          <button class="btn" onclick="saveCustomMeal()">Save custom recipe</button>
+          <button class="btn secondary" onclick="saveCustomMeal(true)">Save & bookmark</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* =========================
+   Storage keys
+========================= */
+const KEY_PREFS = "mixbowl_prefs_v1";
+const KEY_SAVED = "mixbowl_saved_v1";
+const KEY_CUSTOM = "mixbowl_custom_v1";
+
+/* =========================
+   State
+========================= */
+const state = {
+  page: "#prefs",
+  prefs: {
+    goal: "balanced",
+    timeOfDay: "auto",
+    filters: { vegan:false, keto:false, budget:false },
+    allergies: "",
+    personalGoals: "",
+    ingredients: []
+  },
+  // Catalog pages
+  catalog: {
+    meals: [],    // 10k
+    desserts: [], // 10k
+    built: false,
+    pageIndex: 0
+  },
+  saved: [],   // array of recipe IDs
+  custom: []   // array of custom recipes
+};
+
+/* =========================
+   Helpers
+========================= */
+function norm(s){ return String(s||"").trim().toLowerCase(); }
+function uniq(arr){ return [...new Set(arr)]; }
+function nowTimeBucket(){
+  const h = new Date().getHours();
+  if (h < 11) return "breakfast";
+  if (h < 15) return "lunch";
+  if (h < 21) return "dinner";
+  return "snack";
+}
+function getTimeBucket(){
+  return state.prefs.timeOfDay === "auto" ? nowTimeBucket() : state.prefs.timeOfDay;
+}
+function safeJsonParse(s, fallback){
+  try{ return JSON.parse(s); }catch{ return fallback; }
+}
+
+/* =========================
+   Load / Save
+========================= */
+function loadAll(){
+  const p = safeJsonParse(localStorage.getItem(KEY_PREFS), null);
+  if (p && typeof p === "object"){
+    state.prefs = {
+      ...state.prefs,
+      ...p,
+      filters: {...state.prefs.filters, ...(p.filters||{})},
+      ingredients: Array.isArray(p.ingredients) ? p.ingredients : []
+    };
+  }
+
+  const saved = safeJsonParse(localStorage.getItem(KEY_SAVED), []);
+  state.saved = Array.isArray(saved) ? saved : [];
+
+  const custom = safeJsonParse(localStorage.getItem(KEY_CUSTOM), []);
+  state.custom = Array.isArray(custom) ? custom : [];
+}
+function savePrefs(){ localStorage.setItem(KEY_PREFS, JSON.stringify(state.prefs)); }
+function saveSaved(){ localStorage.setItem(KEY_SAVED, JSON.stringify(state.saved)); }
+function saveCustom(){ localStorage.setItem(KEY_CUSTOM, JSON.stringify(state.custom)); }
+
+/* =========================
+   Presets (big ingredient variety, like you asked)
+========================= */
+const PRESETS = [
+  {label:"Budget Basics", items:["eggs","rice","beans","oats","frozen veggies","tuna","bread","peanut butter","salt","pepper","olive oil"]},
+  {label:"Protein Staples", items:["chicken","greek yogurt","protein powder","eggs","tuna","beans","milk","cheese"]},
+  {label:"Veg & Flavor", items:["spinach","broccoli","onion","garlic","tomato","lemon","salsa","soy sauce","cucumber","mushrooms"]},
+  {label:"Keto Starter", items:["eggs","cheese","avocado","salmon","spinach","butter","olive oil","mushrooms"]},
+  {label:"Vegan Starter", items:["tofu","chickpeas","rice","spinach","broccoli","tomato","lemon","olive oil","beans","oats"]},
+  {label:"Smoothie Kit", items:["banana","berries","milk","greek yogurt","protein powder","oats","peanut butter","honey"]},
+  {label:"Sick Day", items:["chicken broth","rice","ginger","honey","lemon","banana","tea","oats"]},
+  {label:"Comfort", items:["pasta","tomato sauce","cheese","butter","bread","milk","eggs","garlic"]},
+  {label:"Snack Attack", items:["greek yogurt","berries","granola","honey","nuts","carrots","hummus"]},
+  {label:"Global Pantry", items:["tortilla","soy sauce","vinegar","sesame oil","sriracha","curry powder","coconut milk","lime","cilantro","ginger"]},
+  {label:"Breakfast Pro", items:["oats","eggs","banana","berries","milk","yogurt","cinnamon","honey","peanut butter"]},
+  {label:"Dessert Drawer", items:["flour","sugar","butter","eggs","vanilla","cocoa","chocolate","milk","berries","banana"]},
+];
+
+/* =========================
+   “10,000 meals + 10,000 desserts” generation (procedural)
+   - One-file friendly
+   - Fast
+   - Big ingredient pools + templates
+========================= */
+const POOLS = {
+  proteins: ["chicken","turkey","beef","pork","tuna","salmon","shrimp","eggs","greek yogurt","tofu","tempeh","beans","lentils","chickpeas"],
+  carbs: ["rice","pasta","bread","tortilla","oats","potatoes","sweet potato","quinoa","couscous","noodles"],
+  veg: ["spinach","broccoli","carrots","tomato","onion","garlic","pepper","mushrooms","cucumber","zucchini","corn","peas","kale","lettuce"],
+  fats: ["olive oil","butter","avocado","cheese","nuts","peanut butter","sesame oil","yogurt"],
+  sauces: ["soy sauce","salsa","tomato sauce","hot sauce","bbq sauce","pesto","curry paste","vinaigrette","lemon","lime","honey","mustard"],
+  spices: ["salt","pepper","cinnamon","paprika","cumin","chili powder","curry powder","garlic powder","ginger","oregano","basil","parsley"],
+  dessertsBase: ["brownie","cookie","pancake","waffle","mug cake","parfait","smoothie bowl","icebox cake","banana bread","pudding"],
+  sweets: ["chocolate","cocoa","vanilla","caramel","honey","berries","banana","peanut butter","cinnamon","nuts","yogurt","milk"],
+};
+
+const MEAL_TEMPLATES = [
+  ({p,c,v,s}) => ({name:`${cap(p)} + ${cap(c)} Bowl`, kind:"bowl", tags:["bowl","protein"], ings:[p,c,v,"olive oil",s,"salt","pepper"]}),
+  ({p,c,v,s}) => ({name:`Quick ${cap(p)} Stir-Fry`, kind:"pan", tags:["fast","savory"], ings:[p,c,v,"soy sauce","garlic",s]}),
+  ({p,c,v,s}) => ({name:`${cap(p)} Wrap`, kind:"wrap", tags:["handheld"], ings:[p,"tortilla",v,"yogurt",s]}),
+  ({p,c,v,s}) => ({name:`${cap(p)} Pasta`, kind:"pasta", tags:["comfort"], ings:[p,"pasta","tomato sauce","garlic",s]}),
+  ({p,c,v,s}) => ({name:`${cap(p)} Salad Plate`, kind:"salad", tags:["fresh"], ings:[p,v,"lettuce","vinaigrette",s]}),
+  ({p,c,v,s}) => ({name:`${cap(p)} + Veg Skillet`, kind:"pan", tags:["one-pan"], ings:[p,v,"onion","garlic",s]}),
+  ({p,c,v,s}) => ({name:`${cap(p)} Breakfast Plate`, kind:"breakfast", tags:["breakfast"], ings:[p,"eggs","toast",v,s]}),
+];
+
+const DESSERT_TEMPLATES = [
+  ({b,x}) => ({name:`${cap(x)} ${cap(b)}`, kind:"dessert", tags:["dessert"], ings:[b,x,"sugar","butter","vanilla"]}),
+  ({b,x}) => ({name:`${cap(x)} Parfait`, kind:"dessert", tags:["dessert","no-bake"], ings:["greek yogurt",x,"honey","granola"]}),
+  ({b,x}) => ({name:`Mug Cake — ${cap(x)}`, kind:"dessert", tags:["dessert","fast"], ings:["flour","milk","egg","cocoa",x,"sugar"]}),
+  ({b,x}) => ({name:`${cap(x)} Smoothie Bowl`, kind:"dessert", tags:["dessert","blend"], ings:["banana",x,"milk","yogurt"]}),
+];
+
+function cap(s){ s=String(s||""); return s.charAt(0).toUpperCase()+s.slice(1); }
+
+/* Seeded RNG so results feel consistent with your prefs+ingredients */
+function xmur3(str){
+  for (var i=0, h=1779033703 ^ str.length; i<str.length; i++){
+    h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  return function(){
+    h = Math.imul(h ^ (h >>> 16), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return (h ^= h >>> 16) >>> 0;
+  }
+}
+function mulberry32(a){
+  return function(){
+    var t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  }
+}
+function pick(rng, arr){ return arr[Math.floor(rng()*arr.length)]; }
+
+function estimateNutrition(goal, tags){
+  // rough, demo-style estimates
+  let cal = 520, p=30, c=55, f=16, fiber=8, sugar=10, sodium=520;
+  if (tags.includes("dessert")){ cal=430; p=10; c=62; f=16; fiber=4; sugar=28; sodium=260; }
+  if (goal==="bulk"){ cal+=180; c+=20; f+=8; }
+  if (goal==="cut"){ cal-=120; f-=4; sugar-=6; }
+  if (goal==="muscle"){ p+=15; cal+=80; }
+  if (goal==="sick"){ cal-=80; f-=6; sodium+=120; }
+  // clamp
+  cal=Math.max(160, Math.round(cal));
+  return {cal, protein:Math.max(5,Math.round(p)), carbs:Math.max(5,Math.round(c)), fat:Math.max(2,Math.round(f)), fiber:Math.max(0,Math.round(fiber)), sugar:Math.max(0,Math.round(sugar)), sodium:Math.max(40,Math.round(sodium))};
+}
+
+function chefStepsFor(recipe, goal, timeBucket){
+  // “chef-style guidance” without pretending to be a real person
+  const lines = [];
+  lines.push(`Prep: Get everything out first. If you’re hunting for ingredients mid-cook, you’re already behind.`);
+  if (recipe.tags.includes("bowl")){
+    lines.push(`Cook: Sear your protein in a hot pan until it gets color. Color = flavor. Don’t touch it every 3 seconds.`);
+    lines.push(`Cook: Build the bowl base (rice/pasta/greens), then add veg while it’s still bright — not overcooked and sad.`);
+    lines.push(`Finish: Sauce goes around the edges, not dumped in the center. Taste, adjust, then taste again.`);
+  } else if (recipe.tags.includes("pasta")){
+    lines.push(`Cook: Salt the water. If the water tastes like nothing, the pasta will too.`);
+    lines.push(`Cook: Save a splash of pasta water — it makes cheap sauce taste restaurant.`);
+    lines.push(`Finish: Toss, don’t just top. Get the sauce to cling.`);
+  } else if (recipe.tags.includes("wrap")){
+    lines.push(`Cook: Keep fillings dry. Wet fillings = soggy wrap. Drain and blot if needed.`);
+    lines.push(`Finish: Roll tight. Cut on a bias if you want it to look like you paid money for it.`);
+  } else if (recipe.tags.includes("dessert")){
+    lines.push(`Prep: Measure first. Dessert is chemistry with better PR.`);
+    lines.push(`Cook: Don’t overmix. Overmixing makes it tough. You want tender, not tire rubber.`);
+    lines.push(`Finish: A tiny pinch of salt makes sweet flavors pop. Yes—salt.`);
+  } else {
+    lines.push(`Cook: Hot pan, quick cook. If the pan’s not hot, you’re steaming, not sautéing.`);
+    lines.push(`Finish: Add acid (lemon/lime/vinegar) at the end to wake everything up.`);
+  }
+
+  if (goal==="muscle") lines.push(`Goal tweak: Add an extra protein side (Greek yogurt, tuna, beans) if you want this to hit harder.`);
+  if (goal==="cut") lines.push(`Goal tweak: Increase veg volume, keep oils modest, and keep sauces controlled.`);
+  if (goal==="bulk") lines.push(`Goal tweak: Add a carb side (rice/bread) or a healthy fat (olive oil/avocado) to push calories up.`);
+  if (timeBucket==="breakfast") lines.push(`Timing: Keep it simple. Breakfast is about consistency, not complexity.`);
+  if (timeBucket==="dessert") lines.push(`Timing: If you want “dessert but smarter,” keep portions tight and add protein (yogurt) where possible.`);
+
+  return lines;
+}
+
+function buildCatalogIfNeeded(){
+  if (state.catalog.built) return;
+
+  const seedStr = [
+    state.prefs.goal,
+    state.prefs.timeOfDay,
+    JSON.stringify(state.prefs.filters),
+    norm(state.prefs.allergies),
+    norm(state.prefs.personalGoals),
+    state.prefs.ingredients.map(norm).sort().join("|")
+  ].join("::");
+
+  const seedFn = xmur3(seedStr);
+  const rng = mulberry32(seedFn());
+
+  const goal = state.prefs.goal;
+  const timeBucket = getTimeBucket();
+
+  // Build 10k meals
+  const meals = [];
+  for (let i=0;i<10000;i++){
+    const p = pick(rng, POOLS.proteins);
+    const c = pick(rng, POOLS.carbs);
+    const v = pick(rng, POOLS.veg);
+    const s = pick(rng, POOLS.sauces);
+
+    const tmpl = MEAL_TEMPLATES[i % MEAL_TEMPLATES.length];
+    const base = tmpl({p,c,v,s});
+    const minutes = 10 + Math.floor(rng()*35); // 10-44
+
+    const id = `m_${i}_${hashMini(base.name)}`;
+    const nutrition = estimateNutrition(goal, base.tags);
+    const steps = chefStepsFor(base, goal, timeBucket);
+
+    meals.push({
+      id,
+      type:"meal",
+      name: base.name,
+      desc: `${base.kind} • uses ${cap(p)}, ${cap(c)}, ${cap(v)}`,
+      tags: uniq([...base.tags, base.kind, timeBucket]),
+      minutes,
+      ingredients: uniq(base.ings.map(norm)),
+      nutrition,
+      steps
+    });
+  }
+
+  // Build 10k desserts
+  const desserts = [];
+  for (let i=0;i<10000;i++){
+    const b = pick(rng, POOLS.dessertsBase);
+    const x = pick(rng, POOLS.sweets);
+
+    const tmpl = DESSERT_TEMPLATES[i % DESSERT_TEMPLATES.length];
+    const base = tmpl({b,x});
+    const minutes = 6 + Math.floor(rng()*25); // 6-30
+
+    const id = `d_${i}_${hashMini(base.name)}`;
+    const nutrition = estimateNutrition(goal, ["dessert"]);
+    const steps = chefStepsFor({...base, tags:[...base.tags,"dessert"]}, goal, timeBucket);
+
+    desserts.push({
+      id,
+      type:"dessert",
+      name: base.name,
+      desc: `dessert • ${base.kind}`,
+      tags: uniq([...base.tags, "dessert", timeBucket]),
+      minutes,
+      ingredients: uniq(base.ings.map(norm)),
+      nutrition,
+      steps
+    });
+  }
+
+  // Include custom recipes into catalog
+  // (we’ll merge at render time too, but keep built catalog clean)
+  state.catalog.meals = meals;
+  state.catalog.desserts = desserts;
+  state.catalog.built = true;
+  state.catalog.pageIndex = 0;
+}
+
+function hashMini(s){
+  s = norm(s);
+  let h=0;
+  for (let i=0;i<s.length;i++) h = (h*31 + s.charCodeAt(i)) >>> 0;
+  return (h%100000).toString(10);
+}
+
+/* =========================
+   UI wiring
+========================= */
+function renderPresets(){
+  const bar = document.getElementById("presetBar");
+  bar.innerHTML = "";
+  PRESETS.forEach(p=>{
+    const el = document.createElement("div");
+    el.className="pill";
+    el.textContent = p.label;
+    el.onclick=()=>{
+      addList(p.items);
+      el.classList.add("on");
+      setTimeout(()=>el.classList.remove("on"), 260);
+    };
+    bar.appendChild(el);
+  });
+}
+function renderChips(){
+  const wrap = document.getElementById("chips");
+  const hint = document.getElementById("emptyHint");
+  wrap.innerHTML = "";
+  if (!state.prefs.ingredients.length){
+    hint.style.display="block";
+    return;
+  }
+  hint.style.display="none";
+  state.prefs.ingredients.forEach((ing, idx)=>{
+    const c = document.createElement("div");
+    c.className="chip";
+    c.innerHTML = `<span>${escapeHtml(ing)}</span>`;
+    const b = document.createElement("button");
+    b.title="Remove";
+    b.textContent="×";
+    b.onclick=()=>{
+      state.prefs.ingredients.splice(idx,1);
+      state.prefs.ingredients = uniq(state.prefs.ingredients.map(norm)).filter(Boolean);
+      savePrefs();
+      renderChips();
+      updateContextLine();
+    };
+    c.appendChild(b);
+    wrap.appendChild(c);
+  });
+}
+function escapeHtml(str){
+  return String(str ?? "")
+    .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;").replaceAll("'","&#039;");
+}
+
+function bindPrefsToInputs(){
+  document.getElementById("goalMode").value = state.prefs.goal;
+  document.getElementById("timeOfDay").value = state.prefs.timeOfDay;
+  document.getElementById("allergies").value = state.prefs.allergies;
+  document.getElementById("personalGoals").value = state.prefs.personalGoals;
+
+  // filters
+  setPill("fVegan", state.prefs.filters.vegan);
+  setPill("fKeto", state.prefs.filters.keto);
+  setPill("fBudget", state.prefs.filters.budget);
+
+  updateContextLine();
+}
+function readInputsToPrefs(){
+  state.prefs.goal = document.getElementById("goalMode").value;
+  state.prefs.timeOfDay = document.getElementById("timeOfDay").value;
+  state.prefs.allergies = document.getElementById("allergies").value || "";
+  state.prefs.personalGoals = document.getElementById("personalGoals").value || "";
+  savePrefs();
+  updateContextLine();
+}
+
+function updateContextLine(){
+  const t = getTimeBucket();
+  const f = Object.entries(state.prefs.filters).filter(([,v])=>v).map(([k])=>k);
+  document.getElementById("contextLine").textContent =
+    `Context: ${t} • ${state.prefs.goal} • Filters: ${f.length?f.join(", "):"none"} • Ings: ${state.prefs.ingredients.length}`;
+}
+
+function setPill(id, on){
+  const el = document.getElementById(id);
+  el.classList.toggle("on", !!on);
+}
+function toggleFilter(key){
+  state.prefs.filters[key] = !state.prefs.filters[key];
+  savePrefs();
+  const map={vegan:"fVegan", keto:"fKeto", budget:"fBudget"};
+  setPill(map[key], state.prefs.filters[key]);
+  updateContextLine();
+}
+
+/* ingredients */
+function addList(items){
+  const next = [...state.prefs.ingredients, ...items.map(norm)];
+  state.prefs.ingredients = uniq(next).filter(Boolean);
+  savePrefs();
+  renderChips();
+  updateContextLine();
+}
+function addIngredients(){
+  const input = document.getElementById("ingredientLine");
+  const parts = (input.value||"").split(",").map(norm).filter(Boolean);
+  if (parts.length) addList(parts);
+  input.value="";
+  input.focus();
+}
+
+/* Surprise pantry */
+function surpriseMe(){
+  const sample = [
+    ...POOLS.proteins, ...POOLS.carbs, ...POOLS.veg, ...POOLS.fats,
+    ...POOLS.sauces, ...POOLS.spices, "broth","granola","hummus"
+  ];
+  const picked=[];
+  while (picked.length<10){
+    const x = sample[Math.floor(Math.random()*sample.length)];
+    if (!picked.includes(x)) picked.push(x);
+  }
+  addList(picked);
+}
+
+/* Reset */
+function resetPrefs(){
+  state.prefs = {
+    goal:"balanced",
+    timeOfDay:"auto",
+    filters:{vegan:false,keto:false,budget:false},
+    allergies:"",
+    personalGoals:"",
+    ingredients:[]
+  };
+  savePrefs();
+  state.catalog.built = false; // rebuild catalog with new seed
+  bindPrefsToInputs();
+  renderChips();
+  renderSavedPage();
+}
+
+/* =========================
+   Pages / nav
+========================= */
+function go(hash){
+  location.hash = hash;
+}
+
+function onRoute(){
+  const hash = location.hash || "#prefs";
+  state.page = hash;
+
+  // show/hide pages
+  const prefs = document.getElementById("pagePrefs");
+  const meals = document.getElementById("pageMeals");
+  const saved = document.getElementById("pageSaved");
+
+  prefs.style.display = (hash==="#prefs") ? "block" : "none";
+  meals.style.display = (hash==="#meals") ? "block" : "none";
+  saved.style.display = (hash==="#saved") ? "block" : "none";
+
+  // nav highlight
+  document.getElementById("navPrefs").classList.toggle("on", hash==="#prefs");
+  document.getElementById("navMeals").classList.toggle("on", hash==="#meals");
+  document.getElementById("navSaved").classList.toggle("on", hash==="#saved");
+
+  // top labels
+  const title = document.getElementById("pageTitle");
+  const sub = document.getElementById("pageSub");
+
+  if (hash==="#prefs"){
+    title.textContent = "Preferences";
+    sub.textContent = "Diet + goals + time of day + allergies + ingredients";
+  } else if (hash==="#meals"){
+    title.textContent = "Meals";
+    sub.textContent = "10,000 meals + 10,000 desserts • presets + custom recipes";
+  } else {
+    title.textContent = "Saved meals";
+    sub.textContent = "Bookmark recipes you want to keep";
+  }
+
+  // top actions behavior
+  if (hash==="#meals"){
+    document.getElementById("topAction1").textContent = "+ Custom meal";
+    document.getElementById("topAction2").textContent = "Rebuild";
+  } else if (hash==="#saved"){
+    document.getElementById("topAction1").textContent = "Export";
+    document.getElementById("topAction2").textContent = "Copy";
+  } else {
+    document.getElementById("topAction1").textContent = "Surprise pantry";
+    document.getElementById("topAction2").textContent = "Copy";
+  }
+
+  // page-specific renders
+  if (hash==="#meals"){
+    buildCatalogIfNeeded();
+    renderMeals(true);
+  }
+  if (hash==="#saved"){
+    renderSavedPage();
+  }
+}
+
+/* top action buttons */
+function topAction1(){
+  if (state.page==="#meals") openCustomMeal();
+  else if (state.page==="#saved") exportSaved();
+  else surpriseMe();
+}
+function topAction2(){
+  if (state.page==="#meals"){
+    state.catalog.built=false;
+    buildCatalogIfNeeded();
+    state.catalog.pageIndex=0;
+    renderMeals(true);
+  } else {
+    copyCurrent();
+  }
+}
+
+/* Copy */
+async function copyCurrent(){
+  let text = "";
+  if (state.page==="#prefs"){
+    const f = Object.entries(state.prefs.filters).filter(([,v])=>v).map(([k])=>k);
+    text =
+      `Preferences\n`+
+      `Goal: ${state.prefs.goal}\n`+
+      `Time: ${getTimeBucket()}\n`+
+      `Filters: ${f.length?f.join(", "):"none"}\n`+
+      `Allergies/avoid: ${state.prefs.allergies||"(none)"}\n`+
+      `Personal goals: ${state.prefs.personalGoals||"(none)"}\n`+
+      `Ingredients: ${state.prefs.ingredients.join(", ")||"(none)"}`;
+  } else if (state.page==="#saved"){
+    const saved = getSavedRecipes();
+    text = "Saved Recipes\n\n" + saved.map(r => `- ${r.name} (${r.minutes} min)`).join("\n");
+  } else {
+    const shown = getCurrentRenderedRecipes();
+    text = "Current Meals Page\n\n" + shown.map(r=>`- ${r.name} (${r.minutes} min)`).join("\n");
+  }
+
+  try{
+    await navigator.clipboard.writeText(text);
+    alert("Copied!");
+  }catch{
+    alert("Copy failed (browser permission).");
+  }
+}
+
+/* =========================
+   Generate + animation (longer)
+========================= */
+let overlayTimer = null;
+function generateAndGo(){
+  readInputsToPrefs();
+  if (state.prefs.ingredients.length < 2){
+    alert("Add at least 2 ingredients first.");
+    return;
+  }
+  // Build/rebuild catalog based on prefs seed
+  state.catalog.built = false;
+
+  playGenerateAnimation();
+}
+
+function playGenerateAnimation(){
+  const overlay = document.getElementById("overlay");
+  const poof = document.getElementById("poof");
+  const plate = document.getElementById("plate");
+  const label = document.getElementById("plateLabel");
+  const title = document.getElementById("animTitle");
+  const sub = document.getElementById("animSub");
+
+  // reset
+  [poof, plate, label].forEach(el=>el.classList.remove("on"));
+  ["drop1","drop2","drop3"].forEach((id,i)=>{
+    const d = document.getElementById(id);
+    d.classList.remove("on");
+    d.style.background = i===0 ? "rgba(255,106,0,.95)" : i===1 ? "rgba(255,138,31,.90)" : "rgba(255,255,255,.95)";
+  });
+
+  title.textContent = "Mixing bowl mode…";
+  sub.textContent = `Generating 10,000 meals + 10,000 desserts • Goal: ${state.prefs.goal} • Time: ${getTimeBucket()}`;
+
+  overlay.classList.add("on");
+
+  // longer sequence (~3.6s)
+  setTimeout(()=>document.getElementById("drop1").classList.add("on"), 250);
+  setTimeout(()=>document.getElementById("drop2").classList.add("on"), 520);
+  setTimeout(()=>document.getElementById("drop3").classList.add("on"), 780);
+
+  setTimeout(()=>poof.classList.add("on"), 1650);
+  setTimeout(()=>plate.classList.add("on"), 1950);
+
+  // pick a “featured” result name after catalog build
+  setTimeout(()=>{
+    buildCatalogIfNeeded();
+    const featured = pickFeatured();
+    label.textContent = featured ? featured.name : "Ready";
+    label.classList.add("on");
+  }, 2200);
+
+  clearTimeout(overlayTimer);
+  overlayTimer = setTimeout(()=>{
+    closeOverlay(true);
+  }, 3600);
+}
+
+function pickFeatured(){
+  const list = state.catalog.meals;
+  if (!list.length) return null;
+  // prefer meals that match your current ingredients more
+  const user = new Set(state.prefs.ingredients.map(norm));
+  let best = list[0], bestScore = -999;
+  for (let i=0;i<120;i++){
+    const r = list[i];
+    const overlap = r.ingredients.filter(x=>user.has(x)).length;
+    const score = overlap*12 - r.minutes;
+    if (score>bestScore){bestScore=score; best=r;}
+  }
+  return best;
+}
+
+function closeOverlay(goToMeals){
+  const overlay = document.getElementById("overlay");
+  overlay.classList.remove("on");
+  clearTimeout(overlayTimer);
+
+  if (goToMeals){
+    go("#meals");
+  }
+}
+
+/* =========================
+   Meals rendering (pagination + search)
+========================= */
+let lastRenderedRecipes = [];
+
+function getAllRecipesForType(type){
+  // merge base catalog + custom
+  const customMeals = state.custom.filter(r => r.type === "meal");
+  const customDesserts = state.custom.filter(r => r.type === "dessert");
+
+  if (type==="meals"){
+    return customMeals.concat(state.catalog.meals);
+  }
+  if (type==="desserts"){
+    return customDesserts.concat(state.catalog.desserts);
+  }
+  // saved
+  return getSavedRecipes();
+}
+
+function recipeMatchesFilters(r){
+  const f = state.prefs.filters;
+  if (f.vegan && !isVegan(r)) return false;
+  if (f.keto && !isKeto(r)) return false;
+  if (f.budget && !isBudget(r)) return false;
+
+  const avoid = (state.prefs.allergies||"").split(",").map(norm).filter(Boolean);
+  if (avoid.length){
+    const hit = avoid.find(a => r.ingredients.some(x => x.includes(a)));
+    if (hit) return false;
+  }
+  return true;
+}
+function isVegan(r){
+  // lightweight heuristic
+  const bad = ["chicken","beef","pork","turkey","tuna","salmon","shrimp","eggs","milk","cheese","butter","yogurt"];
+  return !r.ingredients.some(x=>bad.includes(x));
+}
+function isKeto(r){
+  const highCarb = ["rice","pasta","bread","tortilla","oats","potatoes","sweet potato","quinoa","couscous","noodles","sugar","flour"];
+  return !r.ingredients.some(x=>highCarb.includes(x));
+}
+function isBudget(r){
+  // heuristic: avoid high-cost proteins
+  const expensive = ["salmon","shrimp","beef"];
+  return !r.ingredients.some(x=>expensive.includes(x));
+}
+
+function renderMeals(resetPage=false){
+  readInputsToPrefs();
+  buildCatalogIfNeeded();
+
+  const type = document.getElementById("catalogType").value;
+  const pageSize = parseInt(document.getElementById("pageSize").value,10) || 20;
+  const q = norm(document.getElementById("searchBox").value);
+
+  if (resetPage) state.catalog.pageIndex = 0;
+
+  const all = getAllRecipesForType(type);
+
+  // filter/search
+  const filtered = all.filter(r=>{
+    if (!recipeMatchesFilters(r)) return false;
+    if (!q) return true;
+    const hay = (r.name+" "+r.desc+" "+r.tags.join(" ")+" "+r.ingredients.join(" ")).toLowerCase();
+    return hay.includes(q);
+  });
+
+  // paginate
+  const total = filtered.length;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  state.catalog.pageIndex = Math.max(0, Math.min(state.catalog.pageIndex, pages-1));
+  const start = state.catalog.pageIndex * pageSize;
+  const shown = filtered.slice(start, start+pageSize);
+
+  lastRenderedRecipes = shown;
+
+  const info = document.getElementById("catalogInfo");
+  info.textContent = `${cap(type)} • showing ${start+1}-${Math.min(start+pageSize,total)} of ${total.toLocaleString()} • page ${state.catalog.pageIndex+1}/${pages}`;
+
+  const list = document.getElementById("mealList");
+  list.innerHTML = "";
+  if (!shown.length){
+    list.innerHTML = `<div class="note">No matches. Try removing a filter or searching something else.</div>`;
+    return;
+  }
+
+  shown.forEach(r=>{
+    const row = document.createElement("div");
+    row.className = "mealRow";
+
+    const isSaved = state.saved.includes(r.id);
+    const tags = r.tags.slice(0,5).map(t=>`<span class="tag">${escapeHtml(t)}</span>`).join("");
+
+    row.innerHTML = `
+      <div style="flex:1">
+        <h3>${escapeHtml(r.name)}</h3>
+        <p class="desc">${escapeHtml(r.desc)} • ${r.minutes} min</p>
+        <div class="meta">${tags}</div>
+
+        <div class="kv">
+          <div class="kvi"><div class="k">Calories</div><div class="v">${r.nutrition.cal}</div></div>
+          <div class="kvi"><div class="k">Protein</div><div class="v">${r.nutrition.protein}g</div></div>
+          <div class="kvi"><div class="k">Carb / Fat</div><div class="v">${r.nutrition.carbs}g / ${r.nutrition.fat}g</div></div>
+        </div>
+
+        <div class="note" style="margin-top:10px">
+          <strong>Chef steps:</strong>
+          <ol style="margin:8px 0 0; padding-left:18px">
+            ${r.steps.slice(0,4).map(s=>`<li>${escapeHtml(s)}</li>`).join("")}
+          </ol>
+          <div class="small">Open details: click the meal title.</div>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px">
+        <button class="iconBtn" title="${isSaved ? "Unsave" : "Save"}" onclick="toggleSave('${r.id}')">
+          ${bookmarkSvg(isSaved)}
+        </button>
+        <button class="btn secondary" style="padding:9px 10px" onclick="showDetails('${r.id}')">Details</button>
+      </div>
+    `;
+
+    list.appendChild(row);
+  });
+}
+
+function getCurrentRenderedRecipes(){ return lastRenderedRecipes.slice(); }
+
+function prevPage(){ state.catalog.pageIndex = Math.max(0, state.catalog.pageIndex-1); renderMeals(); }
+function nextPage(){ state.catalog.pageIndex = state.catalog.pageIndex+1; renderMeals(); }
+
+/* details (simple alert for now; can be upgraded to a detail page/modal) */
+function findRecipeById(id){
+  const all = state.custom.concat(state.catalog.meals, state.catalog.desserts);
+  return all.find(r=>r.id===id) || null;
+}
+function showDetails(id){
+  const r = findRecipeById(id);
+  if (!r) return;
+  const msg =
+    `${r.name}\n`+
+    `${r.minutes} min\n\n`+
+    `Ingredients:\n- ${r.ingredients.join("\n- ")}\n\n`+
+    `Nutrition (est): ${r.nutrition.cal} cal | P ${r.nutrition.protein}g | C ${r.nutrition.carbs}g | F ${r.nutrition.fat}g | Fiber ${r.nutrition.fiber}g | Sugar ${r.nutrition.sugar}g | Sodium ${r.nutrition.sodium}mg\n\n`+
+    `Steps:\n- ${r.steps.join("\n- ")}`;
+  alert(msg);
+}
+
+/* =========================
+   Saved recipes
+========================= */
+function toggleSave(id){
+  const i = state.saved.indexOf(id);
+  if (i>=0) state.saved.splice(i,1);
+  else state.saved.unshift(id);
+  saveSaved();
+
+  if (state.page==="#saved") renderSavedPage();
+  if (state.page==="#meals") renderMeals(false);
+}
+
+function getSavedRecipes(){
+  const saved = [];
+  for (const id of state.saved){
+    const r = findRecipeById(id);
+    if (r) saved.push(r);
+  }
+  return saved;
+}
+
+function renderSavedPage(){
+  const list = document.getElementById("savedList");
+  list.innerHTML = "";
+
+  const saved = getSavedRecipes();
+  if (!saved.length){
+    list.innerHTML = `<div class="note">No saved recipes yet. Go to Meals and tap the bookmark icon.</div>`;
+    return;
+  }
+
+  saved.slice(0,200).forEach(r=>{
+    const row = document.createElement("div");
+    row.className = "mealRow";
+    row.innerHTML = `
+      <div style="flex:1">
+        <h3>${escapeHtml(r.name)}</h3>
+        <p class="desc">${escapeHtml(r.desc)} • ${r.minutes} min</p>
+        <div class="meta">${r.tags.slice(0,5).map(t=>`<span class="tag">${escapeHtml(t)}</span>`).join("")}</div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end">
+        <button class="iconBtn" title="Unsave" onclick="toggleSave('${r.id}')">${bookmarkSvg(true)}</button>
+        <button class="btn secondary" style="padding:9px 10px" onclick="showDetails('${r.id}')">Details</button>
+      </div>
+    `;
+    list.appendChild(row);
+  });
+
+  if (saved.length > 200){
+    const more = document.createElement("div");
+    more.className="note";
+    more.textContent = `Showing first 200. (You can raise this limit later.)`;
+    list.appendChild(more);
+  }
+}
+
+function exportSaved(){
+  const saved = getSavedRecipes();
+  const lines = [];
+  lines.push("Saved Recipes");
+  lines.push(`Count: ${saved.length}`);
+  lines.push("");
+  saved.forEach((r,i)=>{
+    lines.push(`${i+1}. ${r.name} (${r.minutes} min)`);
+    lines.push(`   Ingredients: ${r.ingredients.join(", ")}`);
+    lines.push(`   Nutrition: ${r.nutrition.cal} cal | P ${r.nutrition.protein}g | C ${r.nutrition.carbs}g | F ${r.nutrition.fat}g`);
+    lines.push("");
+  });
+
+  const blob = new Blob([lines.join("\n")], {type:"text/plain"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "saved_recipes.txt";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+
+/* =========================
+   Custom meal modal
+========================= */
+function openCustomMeal(){
+  document.getElementById("modalBg").classList.add("on");
+  document.getElementById("customName").value = "";
+  document.getElementById("customIngs").value = "";
+  document.getElementById("customSteps").value = "";
+  document.getElementById("customMacros").value = "";
+  document.getElementById("customType").value = "meal";
+  document.getElementById("customMinutes").value = "20";
+}
+function closeCustomMeal(){
+  document.getElementById("modalBg").classList.remove("on");
+}
+
+function parseMacroLine(s){
+  // very simple parser; optional field
+  // expecting: "650 cal | P 45g | C 70g | F 18g | Fiber 8g"
+  const out = {cal:520, protein:30, carbs:55, fat:16, fiber:8, sugar:10, sodium:520};
+  const t = String(s||"").toLowerCase();
+  const grab = (re)=>{ const m=t.match(re); return m ? parseInt(m[1],10) : null; };
+  const cal = grab(/(\d+)\s*cal/);
+  const p = grab(/\bp\s*(\d+)\s*g/);
+  const c = grab(/\bc\s*(\d+)\s*g/);
+  const f = grab(/\bf\s*(\d+)\s*g/);
+  const fib = grab(/fiber\s*(\d+)\s*g/);
+  if (cal!=null) out.cal=cal;
+  if (p!=null) out.protein=p;
+  if (c!=null) out.carbs=c;
+  if (f!=null) out.fat=f;
+  if (fib!=null) out.fiber=fib;
+  return out;
+}
+
+function saveCustomMeal(bookmarkToo=false){
+  const name = (document.getElementById("customName").value||"").trim();
+  const type = document.getElementById("customType").value;
+  const mins = parseInt(document.getElementById("customMinutes").value,10) || 20;
+  const ings = (document.getElementById("customIngs").value||"").split(",").map(norm).filter(Boolean);
+  const stepsRaw = (document.getElementById("customSteps").value||"").split("\n").map(s=>s.trim()).filter(Boolean);
+  const macroRaw = document.getElementById("customMacros").value || "";
+
+  if (!name || ings.length<2){
+    alert("Give it a name and at least 2 ingredients.");
+    return;
+  }
+
+  const id = `c_${Date.now()}_${hashMini(name)}`;
+  const tags = ["custom", type, getTimeBucket()];
+  const nutrition = macroRaw.trim() ? parseMacroLine(macroRaw) : estimateNutrition(state.prefs.goal, tags.concat(type==="dessert"?["dessert"]:[]));
+  const steps = stepsRaw.length ? stepsRaw : chefStepsFor({tags, kind:"custom"}, state.prefs.goal, getTimeBucket());
+
+  const recipe = {
+    id,
+    type: type==="dessert" ? "dessert" : "meal",
+    name,
+    desc: "custom recipe",
+    tags,
+    minutes: mins,
+    ingredients: uniq(ings),
+    nutrition,
+    steps
+  };
+
+  state.custom.unshift(recipe);
+  saveCustom();
+
+  // rebuild not required; custom merges at render
+  if (bookmarkToo){
+    if (!state.saved.includes(id)){
+      state.saved.unshift(id);
+      saveSaved();
+    }
+  }
+
+  closeCustomMeal();
+  alert("Saved custom recipe!");
+  if (state.page==="#meals") renderMeals(true);
+  if (state.page==="#saved") renderSavedPage();
+}
+
+/* =========================
+   Bookmark SVG
+========================= */
+function bookmarkSvg(on){
+  if (on){
+    return `
+      <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path d="M18 10h28v44l-14-9-14 9V10z"
+              fill="rgba(255,106,0,.85)"
+              stroke="rgba(26,26,26,.85)" stroke-width="3" stroke-linejoin="round"/>
+      </svg>
+    `;
+  }
+  return `
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <path d="M18 10h28v44l-14-9-14 9V10z"
+            fill="rgba(255,106,0,.12)"
+            stroke="rgba(26,26,26,.85)" stroke-width="3" stroke-linejoin="round"/>
+    </svg>
+  `;
+}
+
+/* =========================
+   Init
+========================= */
+function init(){
+  loadAll();
+  renderPresets();
+  renderChips();
+  bindPrefsToInputs();
+
+  // input listeners
+  document.getElementById("goalMode").addEventListener("change", ()=>{
+    readInputsToPrefs();
+    state.catalog.built=false;
+  });
+  document.getElementById("timeOfDay").addEventListener("change", ()=>{
+    readInputsToPrefs();
+    state.catalog.built=false;
+  });
+  document.getElementById("allergies").addEventListener("input", ()=>{
+    readInputsToPrefs();
+  });
+  document.getElementById("personalGoals").addEventListener("input", ()=>{
+    readInputsToPrefs();
+  });
+
+  document.addEventListener("keydown", (e)=>{
+    if (e.key==="Enter" && document.activeElement?.id==="ingredientLine"){
+      e.preventDefault();
+      addIngredients();
+    }
+  });
+
+  window.addEventListener("hashchange", onRoute);
+  onRoute();
+}
+init();
+</script>
+</body>
+</html>
